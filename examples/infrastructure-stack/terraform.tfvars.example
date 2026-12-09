@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars and adjust. Placeholders only — never commit a
+# real terraform.tfvars, and use a PUBLIC key here (never a private key).
+template_name    = "ubuntu-22.04"
+name_prefix      = "tf-stack"
+cluster_id       = 0
+bridge           = "br0"
+network_start_ip = "10.30.0.10"
+network_size     = 100
+app_port         = 8080
+ssh_public_key   = "ssh-ed25519 AAAA...replace-with-your-public-key... you@example.com"

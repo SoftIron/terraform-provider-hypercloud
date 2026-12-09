@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars and adjust. Placeholders only.
+template_name  = "ubuntu-22.04"
+name_prefix    = "tf-mod"
+ssh_public_key = "ssh-ed25519 AAAA...replace-with-your-public-key... you@example.com"

@@ -1,0 +1,20 @@
+# Copy to terraform.tfvars and adjust. Placeholders only — never commit a
+# real terraform.tfvars.
+template_name            = "ubuntu-22.04"
+public_network_name      = "public"
+replication_network_name = "replication"
+name_prefix              = "tf-storage"
+node_count               = 3
+vcpu                     = 4
+memory_mb                = 8192
+virtio_queues            = "auto"
+boot_disk_mb             = 40960
+data_disk_count          = 4
+data_disk_image_id       = 5
+
+# Resolved to a numeric GID by the hypercloud_group data source. Omit to
+# accept the API account's default group.
+# group_name  = "SoftIron Systems"
+# permissions = "660"
+
+ssh_public_key = "ssh-ed25519 AAAA... user@example.com"

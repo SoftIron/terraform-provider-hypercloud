@@ -1,0 +1,160 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .ProviderShortName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+## What this resource represents
+
+A HyperCloud **instance** (virtual machine) created from a registered VM
+template. Terraform owns the instance for its whole life: it instantiates the
+template, waits for the VM to reach a stable state, and terminates it on
+destroy. Terraform does **not** own the template — that is read via the
+`hypercloud_templates` data source.
+
+Identity is the numeric instance ID assigned by HyperCloud at creation. Names
+are labels only: they are not unique, never used to locate or delete the VM,
+and can be changed in place.
+
+## Lifecycle behavior
+
+- **Create** instantiates the template, then polls until the VM reaches a
+  stable state (ACTIVE with LCM state RUNNING, or HOLD when `hold = true`),
+  honoring the `create` timeout (default 15m). If the VM fails to become
+  ready, its ID is still recorded in state so you can inspect or destroy it.
+- **Update in place** is supported for `name`, `group_id`, `permissions` and
+  `desired_power_state` only.
+- **Replacement** is forced by every template-shaping input: `template_id`,
+  `vcpu`, `cpu`, `memory_mb`, `disk_size_mb`, `hold`, `disk_copy`, `context`,
+  `network`, `disk`, `security_groups`, and `data`. The instantiate API cannot
+  reshape a running VM safely, so the provider is explicit about it: changing
+  sizing destroys and recreates the VM. Plan output always shows this.
+- **Delete** issues `terminate` (or `terminate-hard` when
+  `terminate_hard = true`) and waits until the instance is gone or DONE,
+  honoring the `delete` timeout (default 15m).
+- **Drift**: `name`, power state (when `desired_power_state` is set), and the
+  computed attributes are refreshed on every read. If the VM is deleted
+  outside Terraform (or reaches DONE), it is removed from state and the next
+  plan recreates it.
+- **Power state**: when `desired_power_state` is set (`running`, `poweroff`,
+  `suspended`), the provider reconciles it idempotently after create and on
+  update, and detects external power changes. Leave it unset to ignore power
+  state entirely.
+
+## Dependencies
+
+Reference other objects by ID so Terraform orders operations correctly:
+
+- `template_id` from `hypercloud_templates` (must exist first).
+- `network.network_id` from `hypercloud_network` resources or the
+  `hypercloud_networks` data source.
+- `security_groups` / `network.security_groups` from
+  `hypercloud_security_group` resources or the data source.
+
+When these references are expressed in configuration, `terraform destroy`
+automatically removes the VM before the networks and security groups it uses.
+
+## Reading an address off a specific interface
+
+`ip_addresses` flattens every NIC's addresses into one ordered list, so on a
+multi-NIC VM it cannot tell you which interface an address belongs to — and one
+IPv6 address on an earlier NIC shifts every later index. Use `nics` and select
+by `network_id` instead of by position:
+
+```hcl
+locals {
+  replication_ip = one([
+    for n in hypercloud_vm.storage.nics : n.ip
+    if n.network_id == hypercloud_network.replication.id
+  ])
+}
+```
+
+## Disks and NICs are matched positionally
+
+`disk` and `network` blocks are emitted in declared order, and the API pairs
+each override with the template entry at the same index. Reordering the blocks
+changes which template entry each one overrides; because both force
+replacement, a reorder destroys and recreates the VM. Generate them with a
+stable ordering:
+
+```hcl
+resource "hypercloud_vm" "osd_node" {
+  # ... boot disk first, then one OSD disk per index
+  dynamic "disk" {
+    for_each = range(var.osd_disk_count)
+    content {
+      image_id   = var.osd_image_id
+      dev_prefix = "sd"
+    }
+  }
+}
+```
+
+`disk` blocks describe the whole disk list explicitly and are mutually
+exclusive with `disk_size_mb`, which only nudges the size of the template's
+first disk.
+
+## Group and permissions
+
+`group_id` and `permissions` are applied through the instance's ownership and
+permissions endpoints *after* the VM is created, and both update in place.
+`permissions` uses the familiar three-digit octal form, where each digit is the
+sum of USE=4, MANAGE=2 and ADMIN=1 — so `"660"` grants use and manage to the
+owner and the group, and nothing to others.
+
+`group_id` is a numeric GID. Resolve one from a group name with the
+`hypercloud_group` data source, which errors if the name matches zero or more
+than one group:
+
+```hcl
+data "hypercloud_group" "owner" {
+  name = "SoftIron Systems"
+}
+
+resource "hypercloud_vm" "app" {
+  group_id    = data.hypercloud_group.owner.id
+  permissions = "660"
+  # ...
+}
+```
+
+Leave both unset to accept whatever the authenticating account's defaults
+produce. Reassigning the owning *user* is not modeled — that moves an object
+across tenancy boundaries and is out of scope.
+
+{{ if .HasExample -}}
+## Example Usage
+
+{{ tffile .ExampleFile }}
+{{- end }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+{{ if .HasImport -}}
+## Import
+
+Import uses the numeric instance ID:
+
+{{ codefile "shell" .ImportFile }}
+
+The provider recovers `template_id` from the VM's template metadata and
+backfills `hold`/`disk_copy`/`terminate_hard` defaults, so a configuration that
+matches the real VM plans clean after import. Sizing inputs (`vcpu`,
+`memory_mb`, `context`, …) are write-only template overrides the API does not
+echo back: leave them out of the configuration (or set them to the values the
+VM actually has) and **run `terraform plan` before any apply** — if the plan
+proposes replacement, the configuration does not match the imported VM. See
+the [import guide](../importing-existing-resources.md).
+{{- end }}
+
+## Security considerations
+
+`context` and `data` are stored in Terraform state in plain text. Do not put
+passwords or private keys in them; inject SSH **public** keys and fetch
+secrets at boot from a secret manager instead. Protect your state backend.

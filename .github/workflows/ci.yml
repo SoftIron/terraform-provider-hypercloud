@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: build & test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          # Always build with the latest patched toolchain so Go stdlib
+          # security fixes are picked up.
+          go-version: "stable"
+          cache: true
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "These files are not gofmt-ed:"; echo "$unformatted"; exit 1
+          fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: build
+        run: go build -v ./...
+
+      - name: unit + mock tests
+        run: go test ./... -count=1
+        # Acceptance tests are intentionally NOT run in CI: they require a live
+        # HyperCloud cluster. Destructive tests never run from this repository.
+
+      - name: docs generation check
+        run: |
+          go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@latest generate --provider-name hypercloud
+          git diff --exit-code docs
+
+  examples:
+    name: validate examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+          cache: true
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - name: terraform fmt + validate all examples
+        run: make validate-examples

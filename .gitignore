@@ -1,0 +1,38 @@
+# Compiled binaries
+terraform-provider-hypercloud
+dist/
+bin/
+
+# Go
+*.test
+*.out
+coverage.txt
+
+# Terraform
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Internal destructive-test environment files. Keep examples only.
+softiron-internal/env/*
+!softiron-internal/env/*.example
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# docs-check scratch
+.docs-check/

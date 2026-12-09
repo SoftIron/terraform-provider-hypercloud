@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars and adjust. Placeholders only.
+template_name = "ubuntu-22.04"
+name_prefix   = "tf-fleet"
+
+fleet = {
+  web-1 = { vcpu = 2, memory_mb = 2048 }
+  web-2 = { vcpu = 2, memory_mb = 2048 }
+  cache = { vcpu = 1, memory_mb = 4096 }
+}

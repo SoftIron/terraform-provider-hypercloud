@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars and adjust. Placeholders only.
+template_name_regex = "^ubuntu-22\\.04"
+network_name        = "private"
+security_group_name = "default"
+vm_name             = "tf-selected-vm"
+vcpu                = 2
+memory_mb           = 2048

@@ -1,0 +1,59 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .ProviderShortName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+## What this resource represents
+
+A HyperCloud **security group**: a named set of firewall rules that is applied
+to VM NICs. Terraform owns the group object; identity is the numeric security
+group ID. Rules are expressed as `RULE = [ ... ]` blocks in the free-form
+`template` body.
+
+## Lifecycle behavior
+
+- **Create** creates the group and reads it back.
+- **Update in place**: `name` (rename endpoint) and `template` (full replace).
+  After a template change the provider **commits** the group so member VMs
+  pick up the new rules. If the commit fails, the apply fails — Terraform will
+  not report a firewall change as successful while running VMs still enforce
+  the old rules. Re-running apply retries both steps.
+- **Delete** removes the group and waits until it is actually gone (`delete`
+  timeout, default 5m). Deleting a group that is still attached to VMs fails;
+  destroy or detach the VMs first. Reference the group by ID from VM
+  configuration so Terraform orders the destroy correctly.
+- **Drift**: `name` and computed attributes refresh on read; the group is
+  removed from state if deleted externally. The rule body is **write-only** —
+  out-of-band rule edits are not detected. Inspect `template_json` to see the
+  observed rules.
+
+{{ if .HasExample -}}
+## Example Usage
+
+{{ tffile .ExampleFile }}
+{{- end }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+{{ if .HasImport -}}
+## Import
+
+Import uses the numeric security group ID:
+
+{{ codefile "shell" .ImportFile }}
+
+After import, `template` is empty in state; reconstruct the rule body from
+`template_json` before applying, and verify with `terraform plan`.
+{{- end }}
+
+## Security considerations
+
+Because rules are free-form text, Terraform cannot validate them beyond what
+the API enforces. Review rule bodies carefully — an overly permissive
+`RULE = [ PROTOCOL = "ALL", RULE_TYPE = "inbound" ]` opens everything.

@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars and set to the real VM's current values.
+vm_name     = "existing-vm-name"
+template_id = 111

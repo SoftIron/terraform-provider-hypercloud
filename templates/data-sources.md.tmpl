@@ -1,0 +1,36 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .ProviderShortName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+## Lookup behavior
+
+Collection data sources return a **list** of matching objects, sorted by ID so
+ordering is stable across refreshes:
+
+- With no filter arguments, all visible objects are returned (an empty list if
+  the account can see none — this is not an error).
+- `name` filters to exact name matches; `name_regex` filters with an RE2
+  regular expression. Names are **not unique** in HyperCloud, so an exact-name
+  filter can still return more than one object.
+- To require exactly one match, wrap the result in `one(...)` — Terraform then
+  fails the plan if there are zero or multiple matches, which is safer than
+  silently picking the first.
+- Results are limited to what the configured credentials are permitted to see.
+
+Prefer numeric IDs over names when wiring objects into managed resources; IDs
+are stable and unambiguous, names are neither.
+
+{{ if .HasExample -}}
+## Example Usage
+
+{{ tffile .ExampleFile }}
+{{- end }}
+
+{{ .SchemaMarkdown | trimspace }}

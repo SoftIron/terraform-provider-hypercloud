@@ -1,0 +1,54 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .ProviderShortName }}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description | trimspace }}
+
+## What this resource represents
+
+A HyperCloud **image**: a disk image stored in a datastore, usable as an OS
+disk, CD-ROM, or datablock for VMs. Terraform owns the image object; identity
+is the numeric image ID. The image source and properties (`PATH`, `SIZE`,
+`FORMAT`, `PERSISTENT`, …) are expressed in the free-form `template` body.
+
+## Lifecycle behavior
+
+- **Create** registers the image in `datastore_id` and then **waits until the
+  image is usable** (state READY), honoring the `create` timeout (default
+  20m — downloads from `PATH` can be slow). If the image lands in ERROR (for
+  example, an unreachable download URL), the apply fails and the failed image
+  remains in state so you can destroy it.
+- **Update in place**: `name` (rename), `type` (change-type endpoint, only
+  when set to a non-empty value — clearing `type` does not change the API
+  value), and `template` (full replace).
+- **Replacement** is forced by `datastore_id` and `enforce_capacity`.
+- **Delete** removes the image and waits until it is actually gone (`delete`
+  timeout, default 5m). An image still used by VMs cannot be deleted; destroy
+  those VMs first (ID references give Terraform the ordering).
+- **Drift**: computed attributes refresh on read; the image is removed from
+  state if deleted externally. The `template` body is write-only; see
+  `template_json` for the observed value.
+
+{{ if .HasExample -}}
+## Example Usage
+
+{{ tffile .ExampleFile }}
+{{- end }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+{{ if .HasImport -}}
+## Import
+
+Import uses the numeric image ID:
+
+{{ codefile "shell" .ImportFile }}
+
+After import, `template` is empty in state; check `template_json` and run
+`terraform plan` before applying.
+{{- end }}

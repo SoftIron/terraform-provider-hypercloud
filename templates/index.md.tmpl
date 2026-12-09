@@ -1,0 +1,39 @@
+---
+page_title: "hypercloud Provider"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# hypercloud Provider
+
+{{ .Description | trimspace }}
+
+The provider talks to the Manifold API of a SoftIron HyperCloud cluster. It
+authenticates with a username and password, exchanges them for a short-lived
+bearer token, and keeps that token in memory only. Passwords and tokens are
+never written to logs or Terraform state.
+
+Start with the [getting started guide](getting-started.md) if this is your
+first time using the provider.
+
+## Example Usage
+
+{{ tffile "examples/provider/provider.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Guides
+
+- [Getting started](getting-started.md) — install to first VM.
+- [Authentication](authentication.md) — credentials, environment variables, TLS.
+- [Provider configuration](provider-configuration.md) — every provider argument explained.
+- [Infrastructure concepts](infrastructure-concepts.md) — HyperCloud templates, images, networks, and how Terraform maps onto them.
+- [Resource lifecycle](resource-lifecycle.md) — create/update/replace/delete behavior per resource.
+- [Importing existing resources](importing-existing-resources.md)
+- [Troubleshooting](troubleshooting.md)
+- [Known limitations](known-limitations.md)
+
+## Reference documentation
+
+- [Design note](design.md) — scope, auth/client strategy, excluded operations, API ambiguities.
+- [HyperShell mapping](hypershell-mapping.md) — behavioural coverage inventory.

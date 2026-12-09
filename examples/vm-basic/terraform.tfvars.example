@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars and adjust. Placeholders only — never commit a
+# real terraform.tfvars.
+template_name = "ubuntu-22.04"
+vm_name       = "tf-vm-basic"
+vcpu          = 1
+memory_mb     = 1024
